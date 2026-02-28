@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Repositorios GitHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h3 class="card-title text-center mb-4">Repositorios de GitHub</h3>
+
+                    <div class="input-group mb-4">
+                        <input type="text" id="usernameInput" class="form-control form-control-lg" placeholder="Introduce el usuario de GitHub (ej. octocat)" aria-label="Usuario de GitHub">
+                        <button class="btn btn-primary px-4" type="button" id="searchBtn">Buscar</button>
+                    </div>
+
+                    <div id="errorMessage" class="alert alert-danger d-none" role="alert">
+                        No se ha podido encontrar el usuario o ha ocurrido un error.
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover table-bordered" id="reposTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th scope="col" style="width: 25%;">Nombre del Repositorio</th>
+                                    <th scope="col" style="width: 60%;">Descripción</th>
+                                    <th scope="col" style="width: 15%;">Estrellas (Followers)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">Busca un usuario para ver sus repositorios.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        // Función principal de búsqueda
+        $('#searchBtn').click(function() {
+            var username = $('#usernameInput').val().trim();
+
+            if (username === '') {
+                alert('Por favor, introduce un nombre de usuario.');
+                return;
+            }
+
+            // Preparar la interfaz: limpiar tabla, mostrar "Cargando..." y ocultar errores
+            $('#reposTable tbody').html('<tr><td colspan="3" class="text-center">Cargando...</td></tr>');
+            $('#errorMessage').addClass('d-none');
+
+            // Petición AJAX a la API pública de GitHub
+            $.ajax({
+                url: 'https://api.github.com/users/' + username + '/repos',
+                method: 'GET',
+                success: function(data) {
+                    $('#reposTable tbody').empty(); // Limpiar el "Cargando..."
+
+                    if (data.length === 0) {
+                        $('#reposTable tbody').append('<tr><td colspan="3" class="text-center">Este usuario no tiene repositorios públicos.</td></tr>');
+                        return;
+                    }
+
+                    // Iterar sobre los datos recibidos y crear las filas de la tabla
+                    $.each(data, function(index, repo) {
+                        // Manejar el caso donde no hay descripción
+                        var description = repo.description ? repo.description : '<span class="text-muted"><em>Sin descripción</em></span>';
+                        
+                        // Usamos stargazers_count como equivalente a "followers" del repositorio
+                        var followers = repo.stargazers_count;
+
+                        var row = '<tr>' +
+                            '<td class="fw-bold">' + repo.name + '</td>' +
+                            '<td>' + description + '</td>' +
+                            '<td class="text-center">' + followers + ' ⭐</td>' +
+                            '</tr>';
+
+                        $('#reposTable tbody').append(row);
+                    });
+                },
+                error: function() {
+                    // Si el usuario no existe o hay error en la red
+                    $('#reposTable tbody').empty();
+                    $('#errorMessage').removeClass('d-none');
+                }
+            });
+        });
+
+        // Evento adicional: permitir buscar al pulsar la tecla 'Enter'
+        $('#usernameInput').keypress(function(e) {
+            if (e.which == 13) {
+                $('#searchBtn').click();
+            }
+        });
+    });
+</script>
+</body>
+</html>
